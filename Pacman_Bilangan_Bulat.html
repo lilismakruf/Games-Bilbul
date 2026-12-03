@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PAC-MAN PETUALANGAN BILANGAN BULAT</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(circle at 50% 0,#33208a,#0b0626 70%);color:#fff;font-family:"Trebuchet MS",Verdana,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:background .6s}
+.screen{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px}
+.screen.on{display:flex}
+h1{font-size:clamp(24px,6.5vw,52px);margin:0 0 8px;color:#ffe135;text-shadow:0 0 16px #ff9d00,3px 3px 0 #e63946;line-height:1.1}
+.sub{color:#9fe8ff;margin:0 0 12px;font-size:clamp(14px,3.5vw,18px)}
+.btn{font:inherit;font-weight:bold;font-size:clamp(16px,4vw,20px);color:#2b1a00;background:linear-gradient(#ffe95a,#ffb400);border:0;border-radius:40px;padding:12px 30px;margin:6px;cursor:pointer;box-shadow:0 5px 0 #b36b00,0 0 18px rgba(255,200,0,.5)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b36b00}
+.btn.alt{background:linear-gradient(#7ee8ff,#2fa8ff);box-shadow:0 5px 0 #1769a8;color:#001a33}
+.logo{font-size:60px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) scale(1.06)}}
+.ghosts span{display:inline-block;font-size:28px;margin:0 4px;animation:bob 1.2s ease-in-out infinite}
+.ident{width:min(340px,100%);margin:8px 0}
+.ident input{display:block;width:100%;font:inherit;font-size:18px;padding:11px 14px;margin:8px 0;border-radius:14px;border:3px solid #6ee7ff;background:#1b1160;color:#fff;text-align:center;outline:none;user-select:text;-webkit-user-select:text}
+.ident input:focus{border-color:#ffe135}
+#err{color:#ff8a9a;min-height:22px;font-weight:bold;margin:0}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(5,2,25,.88);z-index:10}
+.overlay.on{display:flex}
+.card{background:linear-gradient(#2a1a7a,#160c4a);border:3px solid #6ee7ff;border-radius:20px;padding:16px;width:min(560px,100%);max-height:96vh;overflow:auto;box-shadow:0 0 30px rgba(110,231,255,.5)}
+.card h2{margin:0 0 8px;color:#ffe135}
+.card ul{text-align:left;line-height:1.5;padding-left:20px;margin:6px 0 12px}
+#hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:6px;font-weight:bold}
+#hud div{background:rgba(255,255,255,.1);border:2px solid #6ee7ff;border-radius:12px;padding:4px 12px;font-size:clamp(13px,3.4vw,18px)}
+#cv{border:3px solid #6ee7ff;border-radius:10px;box-shadow:0 0 25px rgba(76,201,240,.6);touch-action:none;background:#0a0630}
+#dpad{display:none;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:4px;margin-top:8px}
+#dpad button{font-size:24px;border:2px solid #6ee7ff;border-radius:14px;background:rgba(110,231,255,.2);color:#fff}
+#dpad button:active{background:rgba(255,225,53,.6)}
+@media (pointer:coarse),(max-width:800px){#dpad{display:grid}}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:bold}
+.lvl{background:#ffe135;color:#001;border-radius:20px;padding:3px 12px;font-size:14px}
+#tm{font-size:22px}
+.bar{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;margin-bottom:8px}
+#tb{height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ffe135,#7dff9b);transition:width .25s linear}
+.q{font-size:clamp(16px,4.2vw,21px);margin:6px 0 12px;line-height:1.35;text-align:left}
+.opt{display:block;width:100%;text-align:left;font:inherit;font-size:clamp(15px,4vw,19px);color:#fff;background:#3b2ba8;border:2px solid #8a7bff;border-radius:12px;padding:10px 14px;margin:7px 0;cursor:pointer}
+.opt:active{background:#5b48e0}
+.opt.bad{background:#7a1a2a;border-color:#ff4d6d}
+.opt.good{background:#138a3d;border-color:#7dff9b}
+#fb{display:none;background:#e63946;border:2px solid #ffb3bb;border-radius:12px;padding:8px 12px;margin-top:8px;text-align:left;font-size:15px}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+#red{position:fixed;inset:0;background:rgba(255,0,40,.35);opacity:0;pointer-events:none;z-index:30}
+#red.on{animation:fl .45s}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#bling{position:fixed;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:40}
+#bling.on{display:flex}
+#bling b{font-size:clamp(40px,12vw,90px);color:#fff7a8;text-shadow:0 0 20px #ffd000,0 0 40px #fff;animation:pop 1.1s ease-out forwards}
+@keyframes pop{0%{transform:scale(.2) rotate(-10deg);opacity:0}30%{transform:scale(1.25) rotate(4deg);opacity:1}100%{transform:scale(1);opacity:0}}
+.star{position:absolute;left:50%;top:50%;font-size:26px;color:#ffe135;animation:fly 1s ease-out forwards}
+@keyframes fly{0%{transform:translate(0,0) scale(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.3) rotate(240deg);opacity:0}}
+#banner{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:clamp(26px,7vw,48px);font-weight:bold;color:#fff;text-shadow:0 0 18px #ffe135,0 3px 0 #000;display:none;z-index:20;animation:pop2 .5s ease-out}
+@keyframes pop2{from{transform:scale(.3);opacity:0}}
+.stats{display:flex;gap:10px;justify-content:center;margin:10px 0 14px}
+.stats div{flex:1;border-radius:14px;padding:8px;font-size:15px}
+.stats b{font-size:34px}
+.g{background:#138a3d}.r{background:#b3263a}
+</style>
+</head>
+<body>
+
+<div id="menu" class="screen on">
+  <div class="logo">🟡</div>
+  <h1>PAC-MAN<br>PETUALANGAN BILANGAN BULAT</h1>
+  <p class="sub">Matematika Kelas VII SMP</p>
+  <div class="ghosts"><span style="filter:hue-rotate(0)">👻</span><span style="animation-delay:.2s;filter:hue-rotate(80deg)">👻</span><span style="animation-delay:.4s;filter:hue-rotate(160deg)">👻</span><span style="animation-delay:.6s;filter:hue-rotate(250deg)">👻</span></div>
+  <div class="ident">
+    <input id="nm" type="text" maxlength="30" placeholder="Tulis namamu" autocomplete="off">
+    <input id="kl" type="text" maxlength="12" placeholder="Kelas (contoh: VII A)" autocomplete="off">
+    <p id="err"></p>
+  </div>
+  <div>
+    <button class="btn" id="bStart">▶ Mulai Permainan</button>
+    <button class="btn alt" id="bHelp">❓ Petunjuk Permainan</button>
+  </div>
+</div>
+
+<div id="game" class="screen">
+  <div id="hud">
+    <div>⭐ Skor: <span id="sc">0</span></div>
+    <div>📝 Soal: <span id="qn">1/15</span></div>
+    <div>🪙 Sisa: <span id="cn">0</span></div>
+  </div>
+  <canvas id="cv"></canvas>
+  <div id="dpad">
+    <span></span><button data-d="u">▲</button><span></span>
+    <button data-d="l">◀</button><span></span><button data-d="r">▶</button>
+    <span></span><button data-d="d">▼</button><span></span>
+  </div>
+</div>
+
+<div id="help" class="overlay"><div class="card">
+  <h2>📖 Petunjuk Permainan</h2>
+  <ul>
+    <li>Tulis <b>nama</b> dan <b>kelas</b> dulu, lalu tekan Mulai Permainan.</li>
+    <li>Gerakkan Pac-Man dengan <b>tombol panah / WASD</b>, tombol arah di layar HP, atau geser (swipe) di labirin.</li>
+    <li>Kumpulkan koin (+10 poin) dan hindari hantu 👻. Tidak ada nyawa, kamu bermain terus sampai semua soal selesai.</li>
+    <li>Soal muncul saat Pac-Man <b>tertangkap hantu</b> atau saat <b>semua koin habis</b>.</li>
+    <li>Ada <b>15 soal</b>. Waktu menjawab dihitung mundur per soal: soal 1-9 = <b>1 menit</b>, soal 10-15 = <b>1 menit 30 detik</b>.</li>
+    <li>Pilih jawaban <b>satu kali saja</b>. Benar (+100 poin) atau salah (atau waktu habis), permainan langsung lanjut.</li>
+    <li>Setiap selesai satu soal, labirin dan warna permainan berganti.</li>
+    <li>Setelah soal ke-15, muncul hasil: skor, jumlah benar, jumlah salah, dan identitasmu.</li>
+  </ul>
+  <button class="btn" id="bHelpClose">Mengerti!</button>
+</div></div>
+
+<div id="quiz" class="overlay"><div class="card" id="qcard">
+  <h2 id="qtitle">👻 Tertangkap Hantu!</h2>
+  <div class="top"><span class="lvl" id="qno"></span><span id="tm">⏱ 1:00</span></div>
+  <div class="bar"><div id="tb"></div></div>
+  <div class="q" id="qtext"></div>
+  <div id="qopts"></div>
+  <div id="fb"></div>
+</div></div>
+
+<div id="over" class="overlay"><div class="card" style="text-align:center">
+  <h1 style="font-size:clamp(28px,8vw,44px)">🏁 FINIS!</h1>
+  <p id="fid" style="font-size:19px;margin:4px;color:#9fe8ff"></p>
+  <p style="font-size:18px;margin:8px 0 0">Skor akhir</p>
+  <p style="font-size:52px;margin:0;color:#ffe135;font-weight:bold" id="fs">0</p>
+  <div class="stats"><div class="g">✅ Benar<br><b id="fr">0</b></div><div class="r">❌ Salah<br><b id="fw">0</b></div></div>
+  <button class="btn" id="bAgain">🔄 Main Lagi</button>
+  <button class="btn alt" id="bMenu">🏠 Menu</button>
+</div></div>
+
+<div id="red"></div><div id="bling"><b>BLING! ✨</b></div><div id="banner"></div>
+
+<script>
+"use strict";
+const MAPS=[
+["###############","#......#......#","#.##.#.#.#.##.#","#.............#","#.##.#####.##.#","#....#...#....#","#.##.#...#.##.#","#.............#","#.##.#####.##.#","#.............#","#.#.##.#.##.#.#","#......#......#","###############"],
+["###############","#.............#","#.##.##.##.##.#","#.............#","#.#.#######.#.#","#.#.........#.#","#.#.##...##.#.#","#.............#","#.##.##.##.##.#","#.............#","#.#.#.#.#.#.#.#","#.............#","###############"],
+["###############","#......#......#","#.####.#.####.#","#.............#","#.##.#####.##.#","#....#...#....#","###.##...##.###","#.............#","#.##.#####.##.#","#.............#","#.#....#....#.#","#.............#","###############"],
+["###############","#.............#","#.###.###.###.#","#.............#","#.#.#.....#.#.#","#...#.###.#...#","###.#.....#.###","#.............#","#.###.###.###.#","#.............#","#.#.#.....#.#.#","#.............#","###############"]];
+const TH=[
+{n:"Neon Biru",bg:"#0a0630",w:"#2a3fd6",s:"#6ee7ff",c:"#ffd54a",sh:"circle",p:"#ffe600",pg:"#33208a"},
+{n:"Hutan Hijau",bg:"#04210f",w:"#1a8f4a",s:"#7dffa0",c:"#fff27a",sh:"star",p:"#ffd60a",pg:"#0f5a2c"},
+{n:"Galaksi Ungu",bg:"#240a2e",w:"#a22bd6",s:"#ff9df5",c:"#7df9ff",sh:"diamond",p:"#ffee32",pg:"#5b1b86"},
+{n:"Gunung Api",bg:"#2b1000",w:"#d9561a",s:"#ffc27a",c:"#ffffff",sh:"square",p:"#ffe14d",pg:"#7a2b08"},
+{n:"Samudra",bg:"#00202b",w:"#0b86a8",s:"#8af3ff",c:"#ff9ecb",sh:"star",p:"#ffeb3b",pg:"#07566e"},
+{n:"Kastil Merah",bg:"#2a0008",w:"#c0243d",s:"#ff9aa8",c:"#ffe66d",sh:"circle",p:"#fff176",pg:"#701226"},
+{n:"Kota Malam",bg:"#14141f",w:"#5b5f8a",s:"#d7dcff",c:"#7dff9b",sh:"diamond",p:"#ffe600",pg:"#2d3050"}];
+const R=13,C=15,TOTAL=15,$=id=>document.getElementById(id);
+const cv=$("cv"),cx=cv.getContext("2d");
+// teks|A|B|C|D|indeks jawaban benar (0=A..3=D)
+const QS=("15 + (-8) = ...|23|7|-7|-23|1\n-12 + 5 = ...|7|-17|-7|17|2\n9 - (-6) = ...|3|-3|15|-15|2\n-7 × 4 = ...|28|-28|-11|-3|1\n-36 ÷ (-9) = ...|-4|4|-45|45|1\n125 + 348 - 173 = ...|290|300|310|320|1\n24 × 15 = ...|340|350|360|380|2\nHasil dari 3 + 4 × 5 = ...|35|23|27|60|1\n(-5) × (-8) ÷ 4 = ...|-10|5|10|160|2\n(-36) ÷ (-9) + (-3) × 2 = ...|-10|-2|2|10|1\n12 - 3 × (-4) + (-20) ÷ 5 = ...|-4|8|20|28|2\n100 - 4 × 15 + 20 ÷ 5 = ...|44|36|52|48|0\n"+
+"Ayah membeli 4 kg jeruk dengan harga Rp15.000 per kg. Ayah membayar dengan uang Rp100.000. Berapa uang kembalian Ayah?|Rp30.000|Rp40.000|Rp60.000|Rp50.000|1\n"+
+"Ibu membeli 3 kg apel dengan harga Rp25.000 per kg. Ibu membayar dengan uang Rp100.000. Berapa uang kembalian Ibu?|Rp15.000|Rp20.000|Rp25.000|Rp75.000|2\n"+
+"Sari membeli 5 buku tulis dengan harga Rp4.000 per buku dan 2 pulpen dengan harga Rp3.000 per pulpen. Sari membayar dengan uang Rp50.000. Berapa uang kembalian Sari?|Rp26.000|Rp24.000|Rp34.000|Rp20.000|1").split("\n").map(s=>{const p=s.split("|");return{t:p[0],o:p.slice(1,5),a:+p[5]}});
+
+// ===== Suara =====
+let AC;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,d,type,v,t0,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(t0||0);o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const sCoin=()=>tone(988,.06,"square",.04,0,1318);
+const sCatch=()=>tone(700,.55,"sawtooth",.15,0,70);
+const sBling=()=>[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f,.28,"triangle",.17,i*.08));
+const sBuzz=()=>{tone(140,.5,"sawtooth",.2);tone(105,.5,"square",.1)};
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.2,"square",.08,i*.12));
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+// ===== State =====
+let T=28,wc,grid,coins,score=0,right=0,wrong=0,qi=0,state="menu",pl,ghosts,inv=0,last=0,want=[0,0],cm=MAPS[0],th=TH[0],pname="",pkls="";
+const GC=["#ff3b3b","#ff7ad9","#33e0ff","#ffa730"],GK=[1,.75,.55,.9];
+const free=(x,y)=>x>=0&&y>=0&&x<C&&y<R&&grid[y][x]!=="#";
+const mk=(x,y)=>({x,y,fx:x,fy:y,dx:0,dy:0,t:1,face:0});
+const pStep=()=>150,gStep=()=>Math.max(150,205-qi*4);
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on")}
+function hud(){$("sc").textContent=score;$("qn").textContent=Math.min(qi+1,TOTAL)+"/"+TOTAL;$("cn").textContent=coins}
+function fit(){const touch=matchMedia("(pointer:coarse)").matches||innerWidth<=800;const W=Math.min(innerWidth-14,760),H=innerHeight-(touch?255:120);T=Math.max(14,Math.floor(Math.min(W/C,H/R)));cv.width=T*C;cv.height=T*R;buildWalls()}
+function buildWalls(){wc=document.createElement("canvas");wc.width=cv.width;wc.height=cv.height;const w=wc.getContext("2d");w.fillStyle=th.bg;w.fillRect(0,0,wc.width,wc.height);w.shadowColor=th.s;w.shadowBlur=T/3;w.fillStyle=th.w;w.strokeStyle=th.s;w.lineWidth=2;for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(cm[y][x]==="#"){w.beginPath();if(w.roundRect)w.roundRect(x*T+2,y*T+2,T-4,T-4,T/4);else w.rect(x*T+2,y*T+2,T-4,T-4);w.fill();w.stroke()}}
+function resetPos(){pl=mk(7,9);want=[0,0];const n=qi<5?2:qi<10?3:4,P=[[1,1],[13,1],[1,11],[13,11]];ghosts=[];for(let i=0;i<n;i++){const g=mk(P[i][0],P[i][1]);g.c=GC[i];g.k=GK[i];g.i=i;ghosts.push(g)}inv=2000}
+function applyStage(){cm=MAPS[qi%4];th=TH[qi%7];grid=cm.map(r=>r.split(""));coins=0;grid.forEach(r=>r.forEach(c=>{if(c===".")coins++}));grid[9][7]=" ";coins--;
+ document.body.style.background="radial-gradient(circle at 50% 0,"+th.pg+",#0b0626 70%)";cv.style.borderColor=th.s;buildWalls();resetPos();hud()}
+function startGame(){const n=$("nm").value.trim(),k=$("kl").value.trim();if(!n||!k){$("err").textContent="Isi nama dan kelas dulu ya!";return}$("err").textContent="";
+ ac();pname=n;pkls=k;score=0;right=0;wrong=0;qi=0;$("over").classList.remove("on");$("quiz").classList.remove("on");show("game");fit();applyStage();state="play"}
+function nextStage(){applyStage();state="pause";const b=$("banner");b.style.animation="none";void b.offsetWidth;b.style.animation="";b.textContent="Tahap "+(qi+1)+" · "+th.n;b.style.display="block";setTimeout(()=>{b.style.display="none";state="play"},1400)}
+
+// ===== Gerak =====
+function stepEnt(e,dt,ms,choose){e.t+=dt/ms;let n=0;while(e.t>=1&&n++<4){e.t-=1;e.fx=e.x;e.fy=e.y;choose(e);if(e.dx||e.dy){e.x=e.fx+e.dx;e.y=e.fy+e.dy}else{e.t=1;break}}}
+function pChoose(e){const[wx,wy]=want;if((wx||wy)&&free(e.x+wx,e.y+wy)){e.dx=wx;e.dy=wy}else if(!((e.dx||e.dy)&&free(e.x+e.dx,e.y+e.dy))){e.dx=e.dy=0}
+ if(e.dx||e.dy)e.face=Math.atan2(e.dy,e.dx);
+ if(grid[e.y][e.x]==="."){grid[e.y][e.x]=" ";score+=10;coins--;sCoin();hud();if(coins<=0)allCoins()}}
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+function gChoose(g){let o=D4.filter(d=>free(g.x+d[0],g.y+d[1])&&!(d[0]===-g.dx&&d[1]===-g.dy));if(!o.length)o=D4.filter(d=>free(g.x+d[0],g.y+d[1]));
+ const p=Math.min(.35+.03*qi,.85)*g.k;let d;
+ if(Math.random()<p){let tx=pl.x,ty=pl.y;if(g.i===1){tx+=pl.dx*3;ty+=pl.dy*3}const f=q=>Math.abs(g.x+q[0]-tx)+Math.abs(g.y+q[1]-ty);o.sort((a,b)=>f(a)-f(b));d=o[0]}else d=o[Math.random()*o.length|0];
+ g.dx=d[0];g.dy=d[1]}
+const pos=e=>{const t=Math.min(e.t,1);return[e.fx+(e.x-e.fx)*t,e.fy+(e.y-e.fy)*t]};
+function setDir(dx,dy){ac();want=[dx,dy];if(state!=="play")return;if((pl.dx||pl.dy)&&pl.dx===-dx&&pl.dy===-dy){[pl.x,pl.fx]=[pl.fx,pl.x];[pl.y,pl.fy]=[pl.fy,pl.y];pl.t=1-Math.min(pl.t,1);pl.dx=dx;pl.dy=dy;pl.face=Math.atan2(dy,dx)}}
+function update(dt){inv=Math.max(0,inv-dt);stepEnt(pl,dt,pStep(),pChoose);if(state!=="play")return;ghosts.forEach(g=>stepEnt(g,dt,gStep(),gChoose));
+ if(inv<=0){const[px,py]=pos(pl);for(const g of ghosts){const[gx,gy]=pos(g);if(Math.hypot(px-gx,py-gy)<.65){caught();break}}}}
+function flash(){$("red").classList.remove("on");void $("red").offsetWidth;$("red").classList.add("on")}
+function caught(){if(state!=="play")return;state="pause";sCatch();vib(250);flash();setTimeout(()=>showQuiz("👻 Tertangkap Hantu!"),750)}
+function allCoins(){if(state!=="play")return;state="pause";sWin();setTimeout(()=>showQuiz("🎉 Semua Koin Terkumpul!"),800)}
+
+// ===== Kuis =====
+let qTimer,qEnd,qTot,qLocked,lastSec;
+function showQuiz(title){const q=QS[qi];qLocked=false;state="quiz";$("qtitle").textContent=title;$("qno").textContent="Soal "+(qi+1)+" dari "+TOTAL;$("qtext").textContent=q.t;$("fb").style.display="none";
+ const box=$("qopts");box.innerHTML="";q.o.forEach((t,k)=>{const b=document.createElement("button");b.className="opt";b.textContent="ABCD"[k]+". "+t;b.onclick=()=>answer(b,k);box.appendChild(b)});
+ $("quiz").classList.add("on");qTot=qi<9?60:90;qEnd=Date.now()+qTot*1000;lastSec=-1;tick();clearInterval(qTimer);qTimer=setInterval(tick,200)}
+function tick(){const left=Math.max(0,Math.ceil((qEnd-Date.now())/1000));$("tm").textContent="⏱ "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0");$("tb").style.width=(left/qTot*100)+"%";$("tm").style.color=left<=10?"#ff6b6b":"#fff";
+ if(left<=5&&left>0&&left!==lastSec&&!qLocked)tone(1200,.06,"square",.05);lastSec=left;if(left<=0){clearInterval(qTimer);if(!qLocked)timeUp()}}
+function lock(){qLocked=true;clearInterval(qTimer);const q=QS[qi];document.querySelectorAll(".opt").forEach((o,k)=>{o.style.pointerEvents="none";if(k===q.a)o.classList.add("good")})}
+function answer(b,k){ac();if(qLocked)return;lock();const q=QS[qi];
+ if(k===q.a){score+=100;right++;hud();sBling();vib(60);bling();setTimeout(after,1200)}
+ else{wrong++;b.classList.add("bad");bad("❌ Jawaban salah! Jawaban benar: "+"ABCD"[q.a]+". "+q.o[q.a])}}
+function timeUp(){lock();wrong++;bad("⏰ Waktu habis! Jawaban benar: "+"ABCD"[QS[qi].a]+". "+QS[qi].o[QS[qi].a])}
+function bad(msg){sBuzz();vib([120,60,120]);flash();const c=$("qcard");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake");const f=$("fb");f.style.display="block";f.textContent=msg;setTimeout(after,1800)}
+function after(){$("bling").classList.remove("on");$("quiz").classList.remove("on");qi++;if(qi>=TOTAL)finish();else nextStage()}
+function finish(){state="over";sWin();$("fid").textContent=pname+" · Kelas "+pkls;$("fs").textContent=score;$("fr").textContent=right;$("fw").textContent=wrong;$("over").classList.add("on")}
+function bling(){const e=$("bling");e.querySelectorAll(".star").forEach(s=>s.remove());for(let i=0;i<22;i++){const s=document.createElement("span");s.className="star";s.textContent=i%2?"★":"✨";const a=Math.random()*6.28,r=90+Math.random()*190;s.style.setProperty("--dx",Math.cos(a)*r+"px");s.style.setProperty("--dy",Math.sin(a)*r+"px");s.style.animationDelay=Math.random()*.2+"s";e.appendChild(s)}
+ const b=e.querySelector("b");b.style.animation="none";void b.offsetWidth;b.style.animation="";e.classList.add("on")}
+
+// ===== Gambar =====
+function coinShape(x,y,r,sh){cx.beginPath();if(sh==="star"){for(let i=0;i<10;i++){const a=-1.5708+i*.6283,rr=i%2?r*.55:r*1.35;cx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}cx.closePath()}else if(sh==="diamond"){cx.moveTo(x,y-r*1.4);cx.lineTo(x+r*1.1,y);cx.lineTo(x,y+r*1.4);cx.lineTo(x-r*1.1,y);cx.closePath()}else if(sh==="square")cx.rect(x-r,y-r,2*r,2*r);else cx.arc(x,y,r,0,6.283);cx.fill()}
+function draw(ts){cx.drawImage(wc,0,0);const pulse=Math.sin(ts/200)*.08;
+ cx.fillStyle=th.c;cx.shadowColor=th.c;cx.shadowBlur=T/4;
+ for(let y=0;y<R;y++)for(let x=0;x<C;x++)if(grid[y][x]===".")coinShape((x+.5)*T,(y+.5)*T,T*(.13+pulse),th.sh);
+ cx.shadowBlur=0;
+ if(inv<=0||Math.floor(ts/110)%2){const[x,y]=pos(pl),px=(x+.5)*T,py=(y+.5)*T,r=T*.44,mv=pl.dx||pl.dy,m=mv?.06+.3*Math.abs(Math.sin(ts/90)):.25;
+  cx.fillStyle=th.p;cx.shadowColor=th.p;cx.shadowBlur=T/3;cx.beginPath();cx.moveTo(px,py);cx.arc(px,py,r,pl.face+m,pl.face+6.283-m);cx.closePath();cx.fill();cx.shadowBlur=0;
+  cx.fillStyle="#111";cx.beginPath();cx.arc(px+Math.cos(pl.face-1.1)*r*.5,py+Math.sin(pl.face-1.1)*r*.5,T*.06,0,6.283);cx.fill()}
+ ghosts.forEach(g=>{const[x,y]=pos(g),px=(x+.5)*T,py=(y+.5)*T,r=T*.42,b=py+r*.9;cx.fillStyle=g.c;cx.shadowColor=g.c;cx.shadowBlur=T/4;cx.beginPath();cx.arc(px,py-r*.1,r,Math.PI,0);cx.lineTo(px+r,b);const n=4,w=2*r/n,o=Math.sin(ts/110)>0?1:0;for(let i=1;i<=n;i++)cx.lineTo(px+r-i*w+w/2,((i+o)%2)?b-r*.3:b);cx.lineTo(px-r,b);cx.closePath();cx.fill();cx.shadowBlur=0;
+  for(const s of[-1,1]){cx.fillStyle="#fff";cx.beginPath();cx.arc(px+s*r*.38,py-r*.15,r*.26,0,6.283);cx.fill();cx.fillStyle="#12206b";cx.beginPath();cx.arc(px+s*r*.38+g.dx*r*.1,py-r*.15+g.dy*r*.1,r*.12,0,6.283);cx.fill()}})}
+function loop(ts){requestAnimationFrame(loop);const dt=Math.min(ts-(last||ts),50);last=ts;if(state==="play")update(dt);if(state!=="menu")draw(ts)}
+
+// ===== Kontrol =====
+const KM={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]};
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"){if(e.key==="Enter")startGame();return}const d=KM[e.key];if(d){e.preventDefault();setDir(d[0],d[1])}});
+document.querySelectorAll("#dpad button").forEach(b=>b.addEventListener("pointerdown",e=>{e.preventDefault();const d={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[b.dataset.d];setDir(d[0],d[1])}));
+let tx0,ty0;cv.addEventListener("touchstart",e=>{tx0=e.touches[0].clientX;ty0=e.touches[0].clientY;e.preventDefault()},{passive:false});
+cv.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-tx0,dy=t.clientY-ty0;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1)});
+$("bStart").onclick=startGame;$("bAgain").onclick=startGame;
+$("bHelp").onclick=()=>{ac();$("help").classList.add("on")};$("bHelpClose").onclick=()=>$("help").classList.remove("on");
+$("bMenu").onclick=()=>{$("over").classList.remove("on");state="menu";document.body.style.background="";show("menu")};
+addEventListener("resize",()=>{if(state!=="menu")fit()});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
